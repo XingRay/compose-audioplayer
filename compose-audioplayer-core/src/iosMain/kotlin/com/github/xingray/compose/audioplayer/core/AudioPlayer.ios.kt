@@ -1,43 +1,67 @@
 package com.github.xingray.compose.audioplayer.core
 
-actual class AudioPlayer actual constructor(coroutineScope: kotlinx.coroutines.CoroutineScope) {
-    actual var playbackState: com.github.xingray.compose.audioplayer.core.PlaybackState
-        get() = TODO("Not yet implemented")
-        set(value) {}
-    actual var currentPlayTime: Long
-        get() = TODO("Not yet implemented")
-        set(value) {}
-    actual var audioTotalDuration: Long
-        get() = TODO("Not yet implemented")
-        set(value) {}
-    actual var bufferProgress: Double
-        get() = TODO("Not yet implemented")
-        set(value) {}
-    actual var currentSource: String?
-        get() = TODO("Not yet implemented")
-        set(value) {}
-    actual var errorMessage: String?
-        get() = TODO("Not yet implemented")
-        set(value) {}
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
-    actual fun loadAndPlay(localFilePath: String) {
+actual class AudioPlayer actual constructor() {
+
+    actual var playbackState by mutableStateOf(PlaybackState.IDLE)
+        private set
+
+    actual var currentPlayTime by mutableStateOf(0.0)
+        private set
+
+    actual var audioTotalDuration by mutableStateOf<Double?>(null)
+        private set
+
+    actual var bufferedTime by mutableStateOf(0.0)
+        private set
+
+    actual var currentSource by mutableStateOf<String?>(null)
+        private set
+
+    actual var errorMessage by mutableStateOf<String?>(null)
+        private set
+
+    init {
+
     }
 
-    actual fun loadAndPlayFromUrl(audioUrl: String) {
+    actual fun loadFile(localFilePath: String) {
+
+    }
+
+    actual fun loadUrl(audioUrl: String) {
+
     }
 
     actual fun play() {
+
     }
 
     actual fun pause() {
+
     }
 
     actual fun stop() {
+
     }
 
-    actual fun seekTo(seconds: Double) {
+    actual fun seekTo(second: Double) {
+
+    }
+
+    /**
+     * progress: [0.0~1.0]
+     */
+    actual fun seekToProgress(progress: Double) {
+
     }
 
     actual fun release() {
+
     }
+
+
 }
