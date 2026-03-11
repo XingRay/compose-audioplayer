@@ -13,5 +13,5 @@ fun AndroidContent() {
         modifier = Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.navigationBars)
-    ) // 只处理导航栏区域
+    )
 }

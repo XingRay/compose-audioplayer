@@ -10,5 +10,7 @@ enum class PlaybackState {
     PLAYING,   // 播放中
     PAUSED,    // 暂停
     STOPPED,   // 停止
-    ERROR      // 播放错误
+    BUFFERING, // 正在下载缓存
+    ERROR,      // 播放错误
+    CLOSED,      // 播放错误
 }

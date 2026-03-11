@@ -27,7 +27,10 @@ val isMacOs = osName.startsWith("mac")
 
 javafx {
     version = "25.0.2"
-    modules = listOf("javafx.media", "javafx.graphics", "javafx-swing")
+    modules = listOf(
+        "javafx.media",
+        "javafx.graphics",
+    )
 }
 
 
@@ -38,7 +41,7 @@ kotlin {
         minSdk = libs.versions.android.minSdk.get().toInt()
     }
 
-    if (isMacOs) {
+//    if (isMacOs) {
         listOf(
             iosArm64(),
             iosSimulatorArm64()
@@ -48,7 +51,7 @@ kotlin {
                 isStatic = true
             }
         }
-    }
+//    }
 
     jvm {
         compilerOptions {
@@ -79,7 +82,6 @@ kotlin {
             implementation("org.openjfx:javafx-base:$javafxVersion:$javafxPlatform")
             implementation("org.openjfx:javafx-media:$javafxVersion:$javafxPlatform")
             implementation("org.openjfx:javafx-graphics:$javafxVersion:$javafxPlatform")
-            implementation("org.openjfx:javafx-swing:$javafxVersion:$javafxPlatform")
         }
     }
 }

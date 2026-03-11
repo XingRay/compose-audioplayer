@@ -28,7 +28,7 @@ kotlin {
         }
     }
 
-    if (isMacOs) {
+//    if (isMacOs) {
         listOf(
             iosArm64(),
             iosSimulatorArm64()
@@ -38,22 +38,34 @@ kotlin {
                 isStatic = true
             }
         }
+//    }
+
+
+    jvm {
+        tasks.withType<JavaExec>().configureEach {
+            mainClass.set("com.github.xingray.compose.audioplayer.MainKt")
+
+            // 设置控制台编码为 UTF-8，解决中文乱码问题
+//            systemProperty("file.encoding", "UTF-8")
+//            systemProperty("console.encoding", "UTF-8")
+
+            // 设置输出的编码
+            systemProperty("sun.stdout.encoding", "UTF-8")
+            systemProperty("sun.stderr.encoding", "UTF-8")
+        }
     }
 
-    
-    jvm()
-    
     js {
         browser()
         binaries.executable()
     }
-    
+
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         browser()
         binaries.executable()
     }
-    
+
     sourceSets {
         androidMain.dependencies {
             implementation(libs.compose.preview)
@@ -84,7 +96,18 @@ compose.desktop {
     application {
         mainClass = "com.github.xingray.compose.audioplayer.MainKt"
 
+        // 添加 JVM 参数，确保打包后的应用也能获取 profile 配置
+//        jvmArgs += listOf(
+//            "-Dfile.encoding=UTF-8",
+//            "-Dconsole.encoding=UTF-8",
+//            "-Dsun.stdout.encoding=UTF-8",
+//            "-Dsun.stderr.encoding=UTF-8",
+//        )
+
         nativeDistributions {
+            // 打包后的程序也需要配置编码
+//            jvmArgs("-Dfile.encoding=UTF-8")
+
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "com.github.xingray.compose.audioplayer"
             packageVersion = "1.0.0"
