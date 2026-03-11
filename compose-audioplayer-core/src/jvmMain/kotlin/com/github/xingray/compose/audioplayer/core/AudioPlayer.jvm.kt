@@ -16,8 +16,7 @@ import java.net.URISyntaxException
  * 基于 JavaFX MediaPlayer 实现
  */
 actual class AudioPlayer actual constructor() {
-    // ======================== 可监听状态（与 expect 完全匹配） ========================
-    // 移除 override 关键字，保留 actual + var + private set
+
     actual var playbackState by mutableStateOf(PlaybackState.IDLE)
         private set
 
@@ -33,6 +32,24 @@ actual class AudioPlayer actual constructor() {
     actual var currentSource by mutableStateOf<String?>(null)
         private set
 
+    // 音量 [0.0~1.0]
+    actual var volume by mutableStateOf(1.0)
+        private set
+
+    // 左右声道平衡
+    actual var balance by mutableStateOf(0.0)
+        private set
+
+    // 播放速率
+    actual var playRate by mutableStateOf(1.0)
+        private set
+
+    // 是否自动播放
+    actual var autoPlay by mutableStateOf(false)
+        private set
+
+    actual var errorCode by mutableStateOf<Int?>(null)
+        private set
     actual var errorMessage by mutableStateOf<String?>(null)
         private set
 
@@ -49,6 +66,7 @@ actual class AudioPlayer actual constructor() {
         val audioFile = File(localFilePath)
         if (!audioFile.exists()) {
             errorMessage = "本地文件不存在：$localFilePath"
+            errorCode = -1
             playbackState = PlaybackState.ERROR
             return
         }
@@ -61,10 +79,31 @@ actual class AudioPlayer actual constructor() {
             URI(audioUrl)
         } catch (e: URISyntaxException) {
             errorMessage = "无效的URL格式：${e.message}"
+            errorCode = -2
             playbackState = PlaybackState.ERROR
             return
         }
         loadMedia(audioUrl, isLocalFile = false)
+    }
+
+    actual fun setPlayerVolume(volume: Double) {
+        this.volume = volume
+        mediaPlayer?.volume = volume
+    }
+
+    actual fun setPlayerBalance(balance: Double) {
+        this.balance = balance
+        mediaPlayer?.balance = balance
+    }
+
+    actual fun setPlayerRate(rate: Double) {
+        this.playRate = rate
+        mediaPlayer?.rate = rate
+    }
+
+    actual fun setPlayerAutoPlay(autoPlay: Boolean) {
+        this.autoPlay = autoPlay
+        mediaPlayer?.isAutoPlay = autoPlay
     }
 
     actual fun play() {
@@ -72,28 +111,19 @@ actual class AudioPlayer actual constructor() {
             return
         }
 
-//        Platform.runLater {
-//            mediaPlayer?.play()?.also {
-//                playbackState = PlaybackState.PLAYING
-//            } ?: run {
-//                errorMessage = "未加载音频资源"
-//            }
-//        }
-
+        if (mediaPlayer == null) {
+            errorMessage = "未加载音频资源"
+            errorCode = -3
+            return
+        }
         mediaPlayer?.play()
     }
 
     actual fun pause() {
-//        Platform.runLater {
-//            mediaPlayer?.pause()
-//        }
         mediaPlayer?.pause()
     }
 
     actual fun stop() {
-//        Platform.runLater {
-//            mediaPlayer?.stop()
-//        }
         mediaPlayer?.stop()
     }
 
@@ -152,101 +182,113 @@ actual class AudioPlayer actual constructor() {
             try {
                 // 创建媒体对象
                 val media = Media(source)
-
-                mediaPlayer = MediaPlayer(media).apply {
-                    // 标记当前资源
-                    currentSource = source
-                    playbackState = PlaybackState.LOADING
-
-                    // 监听播放器就绪状态
-                    setOnReady {
-                        Platform.runLater {
-                            playbackState = PlaybackState.READY
-
-                            // 总时长
-                            audioTotalDuration = this.totalDuration.toSeconds()
-                        }
-                    }
-
-                    // 监听播放结束
-                    setOnEndOfMedia {
-                        Platform.runLater {
-                            playbackState = PlaybackState.STOPPED
-                            currentPlayTime = 0.0
-                        }
-                    }
-
-                    // 监听播放错误
-                    setOnError {
-                        Platform.runLater {
-                            playbackState = PlaybackState.ERROR
-                            errorMessage = when {
-                                !isLocalFile -> "网络音频加载失败：${this.error?.message ?: "请检查网络或URL有效性"}"
-                                else -> "加载音频失败：${this.error?.message ?: "未知错误"}"
-                            }
-                        }
-                    }
-
-//                    totalDurationProperty().addListener { _, _, newValue ->
-                    //总时长
-//                    }
-
-                    currentTimeProperty().addListener { _, _, newTime ->
-                        Platform.runLater {
-                            //进度变化
-                            currentPlayTime = newTime.toSeconds()
-                        }
-                    }
-                    volumeProperty().addListener { _, _, newVolume ->
-                        // 音量变化
-                    }
-                    muteProperty().addListener { _, _, newValue ->
-                        // 音频焦点
-                    }
-                    balanceProperty().addListener { _, _, newBalance ->
-                        // 左右声道平衡
-                    }
-                    rateProperty().addListener { _, _, newRate ->
-                        // 播放速度
-                    }
-                    autoPlayProperty().addListener { _, _, newAutoPlay ->
-                        // 自动播放
-                    }
-                    bufferProgressTimeProperty().addListener { _, _, newBufferProgress ->
-                        Platform.runLater {
-                            // 缓存的时长
-                            bufferedTime = newBufferProgress.toSeconds()
-                        }
-                    }
-
-                    // 监听状态变化
-                    statusProperty().addListener { _, _, newStatus ->
-                        Platform.runLater {
-                            playbackState = when (newStatus) {
-                                MediaPlayer.Status.UNKNOWN -> PlaybackState.LOADING
-                                MediaPlayer.Status.READY -> PlaybackState.READY
-                                MediaPlayer.Status.PAUSED -> PlaybackState.PAUSED
-                                MediaPlayer.Status.PLAYING -> PlaybackState.PLAYING
-                                MediaPlayer.Status.STOPPED -> PlaybackState.STOPPED
-                                MediaPlayer.Status.STALLED -> PlaybackState.BUFFERING
-                                MediaPlayer.Status.HALTED -> PlaybackState.ERROR
-                                MediaPlayer.Status.DISPOSED -> PlaybackState.CLOSED
-                                else -> PlaybackState.IDLE
-                            }
-                        }
-                    }
-                }
+                mediaPlayer = MediaPlayer(media)
             } catch (e: Exception) {
                 Platform.runLater {
-                    playbackState = PlaybackState.ERROR
-                    errorMessage = when {
+                    this@AudioPlayer.playbackState = PlaybackState.ERROR
+                    this@AudioPlayer.errorMessage = when {
                         !isLocalFile -> "网络音频加载异常：${e.message}"
                         else -> "本地音频加载异常：${e.message}"
                     }
-                    currentSource = null
-                    audioTotalDuration = null
+                    this@AudioPlayer.currentSource = null
+                    this@AudioPlayer.audioTotalDuration = null
+                }
+            }
+
+            // 标记当前资源
+            currentSource = source
+            playbackState = PlaybackState.LOADING
+            val player = mediaPlayer ?: return@runLater
+            applyPlayerConfig(player)
+
+            // 监听播放器就绪状态
+            player.setOnReady {
+                Platform.runLater {
+                    playbackState = PlaybackState.READY
+
+                    // 总时长
+                    audioTotalDuration = player.totalDuration.toSeconds()
+                }
+            }
+
+            // 监听播放结束
+            player.setOnEndOfMedia {
+                Platform.runLater {
+                    playbackState = PlaybackState.STOPPED
+                    currentPlayTime = 0.0
+                }
+            }
+
+            // 监听播放错误
+            player.setOnError {
+                Platform.runLater {
+                    this@AudioPlayer.playbackState = PlaybackState.ERROR
+                    this@AudioPlayer.errorMessage = when {
+                        !isLocalFile -> "网络音频加载失败：${player.error?.message ?: "请检查网络或URL有效性"}"
+                        else -> "加载音频失败：${player.error?.message ?: "未知错误"}"
+                    }
+                }
+            }
+
+//                    totalDurationProperty().addListener { _, _, newValue ->
+            //总时长
+//                    }
+
+            player.currentTimeProperty().addListener { _, _, newTime ->
+                Platform.runLater {
+                    //进度变化
+                    this@AudioPlayer.currentPlayTime = newTime.toSeconds()
+                }
+            }
+//            player.volumeProperty().addListener { _, _, newVolume ->
+//                // 音量变化
+//                this@AudioPlayer.volume = newVolume.toDouble()
+//            }
+            player.muteProperty().addListener { _, _, newValue ->
+                // 音频焦点
+            }
+//            player.balanceProperty().addListener { _, _, newBalance ->
+//                // 左右声道平衡
+//                this@AudioPlayer.balance = newBalance.toDouble()
+//            }
+//            player.rateProperty().addListener { _, _, newRate ->
+//                // 播放速度
+//                this@AudioPlayer.playRate = newRate.toDouble()
+//            }
+//            player.autoPlayProperty().addListener { _, _, newAutoPlay ->
+//                // 自动播放
+//                this@AudioPlayer.autoPlay = newAutoPlay
+//            }
+            player.bufferProgressTimeProperty().addListener { _, _, newBufferProgress ->
+                Platform.runLater {
+                    // 缓存的时长
+                    this@AudioPlayer.bufferedTime = newBufferProgress.toSeconds()
+                }
+            }
+
+            // 监听状态变化
+            player.statusProperty().addListener { _, _, newStatus ->
+                Platform.runLater {
+                    this@AudioPlayer.playbackState = when (newStatus) {
+                        MediaPlayer.Status.UNKNOWN -> PlaybackState.LOADING
+                        MediaPlayer.Status.READY -> PlaybackState.READY
+                        MediaPlayer.Status.PAUSED -> PlaybackState.PAUSED
+                        MediaPlayer.Status.PLAYING -> PlaybackState.PLAYING
+                        MediaPlayer.Status.STOPPED -> PlaybackState.STOPPED
+                        MediaPlayer.Status.STALLED -> PlaybackState.BUFFERING
+                        MediaPlayer.Status.HALTED -> PlaybackState.ERROR
+                        MediaPlayer.Status.DISPOSED -> PlaybackState.CLOSED
+                        else -> PlaybackState.IDLE
+                    }
                 }
             }
         }
+    }
+
+    private fun applyPlayerConfig(player: MediaPlayer) {
+        player.volume = this.volume
+        player.balance = this.balance
+        player.isAutoPlay = this.autoPlay
+        player.rate = this.playRate
     }
 }

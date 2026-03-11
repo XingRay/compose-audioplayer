@@ -1,6 +1,7 @@
 package com.github.xingray.compose.audioplayer.core
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 
 /**
@@ -10,5 +11,11 @@ expect fun createAudioPlayer(): AudioPlayer
 
 @Composable
 fun rememberCreateAudioPlayer(): AudioPlayer {
-    return remember { createAudioPlayer() }
+    val player = remember { createAudioPlayer() }
+    DisposableEffect(Unit) {
+        onDispose {
+            player.release()
+        }
+    }
+    return player
 }

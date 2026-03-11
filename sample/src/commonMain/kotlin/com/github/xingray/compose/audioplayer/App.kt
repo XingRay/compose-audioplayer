@@ -2,6 +2,7 @@ package com.github.xingray.compose.audioplayer
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -144,5 +145,67 @@ fun AudioPlayerUI() {
                 Text("停止")
             }
         }
+
+        // 音量
+        val volumeState = rememberSliderState(1.0f)
+        Row {
+            Text("音量：")
+            Slider(
+                state = volumeState,
+            )
+            volumeState.onValueChange = {
+                volumeState.value = it
+                audioPlayer.setPlayerVolume(it.toDouble())
+            }
+        }
+
+
+        // 播放速度
+        val playRateState = rememberSliderState(1.0f)
+        Row {
+            Text("速度：")
+            Slider(
+                state = playRateState,
+            )
+            playRateState.onValueChange = {
+                playRateState.value = it
+                audioPlayer.setPlayerRate(it.toDouble())
+            }
+        }
+
+
+        // balance
+        val balanceState = rememberSliderState(0.5f)
+        Row {
+            Text("声道：")
+            Slider(
+                state = balanceState,
+            )
+            balanceState.onValueChange = {
+                balanceState.value = it
+                audioPlayer.setPlayerBalance(it.toDouble() * 2 - 1)
+            }
+        }
+
+
+        Row {
+            Text("自动发播放：")
+            Switch(audioPlayer.autoPlay, onCheckedChange = {
+                println("audioPlayer.setPlayerAutoPlay => $it")
+                audioPlayer.setPlayerAutoPlay(it)
+            }, modifier = Modifier.fillMaxWidth())
+        }
+
+        Row {
+            val textFieldState = rememberTextFieldState("")
+            TextField(modifier = Modifier.weight(1.0f), state = textFieldState)
+            Button(onClick = {
+                audioPlayer.loadUrl(textFieldState.text.toString())
+            }) {
+                Text("加载")
+            }
+        }
+
+
     }
 }
